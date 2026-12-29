@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Assemble EFI/ for the first (unaccelerated) install: AMD Ryzen 5 6600H laptop.
+
+Deletes and recreates EFI-build/EFI. New SMBIOS serials are generated only once
+and kept in smbios.json.
+"""
+import json
+import os
+import plistlib
+import secrets
+import shutil
+import subprocess
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OC_REL = ROOT.parent / "OpenCore-1.0.8-RELEASE"
+DL = ROOT / "downloads"
+X = DL / "x"
+EFI = ROOT / "EFI"
+OC = EFI / "OC"
+CORES = 6
+
+shutil.rmtree(EFI, ignore_errors=True)
+for d in ("BOOT", "OC/ACPI", "OC/Drivers", "OC/Kexts", "OC/Tools", "OC/Resources"):
+    (EFI / d).mkdir(parents=True)
+
+src = OC_REL / "X64/EFI"
+shutil.copy(src / "BOOT/BOOTx64.efi", EFI / "BOOT")
+shutil.copy(src / "OC/OpenCore.efi", OC)
+for name in ("OpenRuntime.efi", "ResetNvramEntry.efi"):
+    shutil.copy(src / "OC/Drivers" / name, OC / "Drivers")
+shutil.copy(DL / "HfsPlus.efi", OC / "Drivers")
+
+vsmc = "VirtualSMC-1.3.8-RELEASE/Kexts"
+i2c = "VoodooI2C-2.9.1-RELEASE"
+usb = "USBToolBox-1.2.0-RELEASE"
+kexts = [
+    "Lilu-1.7.2-RELEASE/Lilu.kext",
+    f"{vsmc}/VirtualSMC.kext",
+    f"{vsmc}/SMCBatteryManager.kext",
+    "ECEnabler-1.0.6-RELEASE/ECEnabler.kext",
+    "AmdTscSync-2.0.0-RELEASE/AmdTscSync.kext",
+    "RestrictEvents-1.1.6-RELEASE/RestrictEvents.kext",
+    "mce/AppleMCEReporterDisabler.kext",
+    "AMDRyzenCPUPowerManagement.kext/AMDRyzenCPUPowerManagement.kext",
+    "SMCAMDProcessor.kext/SMCAMDProcessor.kext",
+    f"{usb}/USBToolBox.kext",
+    f"{usb}/UTBDefault.kext",
+    "VoodooPS2Controller-2.3.7-RELEASE/VoodooPS2Controller.kext",
+    f"{i2c}/VoodooI2C.kext",
+    f"{i2c}/VoodooI2CHID.kext",
+]
+
+# Plugins to load, in dependency order. Anything not listed is left out of config.plist.
+plugins = {
+    "VoodooPS2Controller.kext": ["VoodooPS2Keyboard.kext"],
+    "VoodooI2C.kext": ["VoodooI2CServices.kext", "VoodooGPIO.kext", "VoodooInput.kext"],
+}
+
+
+def kext_entry(path):
+    info = path / "Contents/Info.plist"
+    exe = plistlib.loads(info.read_bytes()).get("CFBundleExecutable")
+    has_exe = exe and (path / "Contents/MacOS" / exe).is_file()
+    return {
+        "Arch": "x86_64",
+        "BundlePath": str(path.relative_to(OC / "Kexts")),
+        "Comment": path.name,
+        "Enabled": True,
+        "ExecutablePath": f"Contents/MacOS/{exe}" if has_exe else "",
+        "MaxKernel": "",
+        "MinKernel": "",
+        "PlistPath": "Contents/Info.plist",
+    }
+
+
+entries = []
+for rel in kexts:
+    dest = OC / "Kexts" / Path(rel).name
+    shutil.copytree(X / rel, dest)
+    subs = [kext_entry(dest / "Contents/PlugIns" / p) for p in plugins.get(dest.name, [])]
+    # VoodooPS2Keyboard depends on its parent; VoodooI2C depends on its plugins.
+    parent = kext_entry(dest)
+    entries += [parent] + subs if dest.name == "VoodooPS2Controller.kext" else subs + [parent]
+
+cfg = plistlib.loads((OC_REL / "Docs/Sample.plist").read_bytes())
+for key in [k for k in cfg if k.startswith("#")]:
+    del cfg[key]
+
+# ACPI is filled in once the SSDTs are built from this laptop's DSDT.
+tables = ["SSDT-EC-USBX.aml", "SSDT-PLUG-ALT.aml", "SSDT-HPET.aml"]
+for name in tables:
+    shutil.copy(ROOT / "acpi" / name, OC / "ACPI")
+
+
+def acpi_patch(comment, base, find, replace):
+    return {"Base": base, "BaseSkip": 0, "Comment": comment, "Count": 1, "Enabled": True,
+            "Find": bytes.fromhex(find), "Limit": 0, "Mask": b"", "OemTableId": bytes(8),
+            "Replace": bytes.fromhex(replace), "ReplaceMask": b"", "Skip": 0,
+            "TableLength": 0, "TableSignature": b"DSDT"}
+
+
+cfg["ACPI"].update(
+    Add=[{"Comment": n, "Enabled": True, "Path": n} for n in tables],
+    Delete=[],
+    Patch=[
+        acpi_patch("HPET _CRS to XCRS (needs SSDT-HPET)", "\\HPET", "5F435253", "58435253"),
+        acpi_patch("TMR remove IRQ 0", "\\_SB.PCI0.SBRG.TMR", "220100", "220000"),
+        acpi_patch("RTC0 remove IRQ 8", "\\_SB.PCI0.SBRG.RTC0", "220001", "220000"),
+    ],
+)
+
+booter = cfg["Booter"]
+booter.update(MmioWhitelist=[], Patch=[])
+on = {"AvoidRuntimeDefrag", "EnableSafeModeSlide", "ProvideCustomSlide",
+      "RebuildAppleMemoryMap", "SetupVirtualMap", "SyncRuntimePermissions"}
+for key, value in booter["Quirks"].items():
+    if isinstance(value, bool):
+        booter["Quirks"][key] = key in on
+booter["Quirks"]["ProvideMaxSlide"] = 128
+
+cfg["DeviceProperties"] = {"Add": {}, "Delete": {}}
+
+patches = plistlib.loads((DL / "patches.plist").read_bytes())["Kernel"]["Patch"]
+for p in patches:
+    if "cpuid_cores_per_package" in p["Comment"]:
+        replace = bytearray(p["Replace"])
+        replace[1] = CORES
+        p["Replace"] = bytes(replace)
+
+
+def extra(comment, find, replace, count, lo, hi, mask="", rmask=""):
+    return {
+        "Arch": "x86_64", "Base": "", "Comment": comment, "Count": count,
+        "Enabled": True, "Find": bytes.fromhex(find), "Identifier": "kernel",
+        "Limit": 0, "Mask": bytes.fromhex(mask), "MaxKernel": hi, "MinKernel": lo,
+        "Replace": bytes.fromhex(replace), "ReplaceMask": bytes.fromhex(rmask), "Skip": 0,
+    }
+
+
+# From the 660m-Metal README, "EFI reference".
+readme = [
+    extra("thread_quantum_expire, thread_unblock, thread_invoke (Visual)",
+          "48000000020000480000580000000F0000000000", "0000000000000000000000000000669066906690",
+          3, "21.0.0", "25.99.99",
+          "FF00000FFFFFFFFF0000FF000000FF0000000000", "0000000000000000000000000000FFFFFFFFFFFF"),
+    extra("thread_invoke, thread_dispatch, up to 26.3 (Visual)",
+          "480000800400000F0000000000", "00000000000000669066906690", 2, "21.0.0", "25.3.99",
+          "480000F0FFFFFFFF0000000000", "00000000000000FFFFFFFFFFFF"),
+    extra("thread_invoke, thread_dispatch, 26.4 and newer (laobamac)",
+          "480000900400000F0000000000", "00000000000000669066906690", 2, "25.4.0", "25.99.99",
+          "480000F0FFFFFFFF0000000000", "00000000000000FFFFFFFFFFFF"),
+    extra("fq_codel dequeue, 25G229 kernel only (rmb)",
+          "4D89C14929C97274488B46200FB6", "4D89C14929C97252488B46200FB6", 1, "25.0.0", "25.99.99"),
+]
+known = {(p["Find"], p["Mask"]) for p in patches}
+added = [p for p in readme if (p["Find"], p["Mask"]) not in known]
+kernel = cfg["Kernel"]
+kernel.update(Add=entries, Block=[], Force=[], Patch=patches + added)
+for key, value in kernel["Quirks"].items():
+    if isinstance(value, bool):
+        kernel["Quirks"][key] = key in {
+            "DisableIoMapper", "DisableLinkeditJettison", "DisableRtcChecksum",
+            "PanicNoKextDump", "PowerTimeoutKernelPanic", "ProvideCurrentCpuInfo"}
+kernel["Emulate"]["DummyPowerManagement"] = True
+
+misc = cfg["Misc"]
+misc.update(BlessOverride=[], Entries=[], Tools=[])
+misc["Boot"].update(ShowPicker=True, HideAuxiliary=False, Timeout=10)
+misc["Debug"].update(AppleDebug=True, ApplePanic=True, DisableWatchDog=True, Target=67)
+misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Disabled", Vault="Optional")
+
+guid = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
+nvram = cfg["NVRAM"]["Add"][guid]
+nvram["boot-args"] = "-v keepsyms=1 debug=0x100 npci=0x3000 -lilubetaall revblock=cpum"
+nvram["prev-lang:kbd"] = "en-US:0"
+cfg["NVRAM"]["Delete"].setdefault(guid, [])
+if "boot-args" not in cfg["NVRAM"]["Delete"][guid]:
+    cfg["NVRAM"]["Delete"][guid].append("boot-args")
+
+saved = ROOT / "smbios.json"
+if saved.exists():
+    smbios = json.loads(saved.read_text())
+else:
+    tool = OC_REL / "Utilities/macserial/macserial.linux"
+    os.chmod(tool, 0o755)
+    out = subprocess.run([tool, "-m", "iMac20,1", "-n", "1"], check=True,
+                         capture_output=True, text=True).stdout
+    serial, mlb = (s.strip() for s in out.strip().split("|"))
+    smbios = {"SystemSerialNumber": serial, "MLB": mlb,
+              "SystemUUID": str(uuid.uuid4()).upper(), "ROM": secrets.token_hex(6)}
+    saved.write_text(json.dumps(smbios, indent=2))
+
+pi = cfg["PlatformInfo"]
+pi["Generic"].update(SystemProductName="iMac20,1", SystemSerialNumber=smbios["SystemSerialNumber"],
+                     MLB=smbios["MLB"], SystemUUID=smbios["SystemUUID"],
+                     ROM=bytes.fromhex(smbios["ROM"]))
+pi["UpdateSMBIOSMode"] = "Custom"
+kernel["Quirks"]["CustomSMBIOSGuid"] = True
+
+uefi = cfg["UEFI"]
+uefi["Drivers"] = [
+    {"Arguments": "", "Comment": n, "Enabled": True, "HideVerbose": False, "LoadEarly": False, "Path": n}
+    for n in ("HfsPlus.efi", "OpenRuntime.efi", "ResetNvramEntry.efi")
+]
+uefi["ReservedMemory"] = []
+
+(OC / "config.plist").write_bytes(plistlib.dumps(cfg, sort_keys=False))
+print(f"kext entries: {len(entries)}, kernel patches: {len(patches)} AMD_Vanilla + {len(added)} extra")

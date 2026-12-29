@@ -1,0 +1,8 @@
+# generated or downloaded
+/EFI/
+/downloads/
+/com.apple.recovery.boot/
+*.aml
+# private: serial numbers and firmware dumps
+/smbios.json
+/acpi/DSDT.*
