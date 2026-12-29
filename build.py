@@ -186,7 +186,7 @@ misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Dis
 
 guid = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
 nvram = cfg["NVRAM"]["Add"][guid]
-nvram["boot-args"] = "-v keepsyms=1 debug=0x100 npci=0x2000 -lilubetaall revblock=cpum -vi2c-force-polling"
+nvram["boot-args"] = "-v keepsyms=1 debug=0x100 -lilubetaall revblock=cpum -vi2c-force-polling"
 nvram["prev-lang:kbd"] = "en-US:0"
 cfg["NVRAM"]["Delete"].setdefault(guid, [])
 if "boot-args" not in cfg["NVRAM"]["Delete"][guid]:
