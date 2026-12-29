@@ -25,7 +25,9 @@ shutil.rmtree(EFI, ignore_errors=True)
 for d in ("BOOT", "OC/ACPI", "OC/Drivers", "OC/Kexts", "OC/Tools", "OC/Resources"):
     (EFI / d).mkdir(parents=True)
 
-src = OC_REL / "X64/EFI"
+# DEBUG build of OpenCore for troubleshooting; set to False for the RELEASE build.
+DEBUG_BUILD = True
+src = DL / "oc-debug/X64/EFI" if DEBUG_BUILD else OC_REL / "X64/EFI"
 shutil.copy(src / "BOOT/BOOTx64.efi", EFI / "BOOT")
 shutil.copy(src / "OC/OpenCore.efi", OC)
 for name in ("OpenRuntime.efi", "ResetNvramEntry.efi"):
@@ -168,7 +170,7 @@ kernel["Emulate"]["DummyPowerManagement"] = True
 misc = cfg["Misc"]
 misc.update(BlessOverride=[], Entries=[], Tools=[])
 misc["Boot"].update(ShowPicker=True, HideAuxiliary=False, Timeout=10)
-misc["Debug"].update(AppleDebug=True, ApplePanic=True, DisableWatchDog=True, Target=67)
+misc["Debug"].update(AppleDebug=True, ApplePanic=True, DisableWatchDog=True, Target=67, DisplayLevel=2147483714, SysReport=False)
 misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Disabled", Vault="Optional")
 
 guid = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
