@@ -115,8 +115,10 @@ cfg["ACPI"].update(
 
 booter = cfg["Booter"]
 booter.update(MmioWhitelist=[], Patch=[])
+# This firmware has no Memory Attribute Table ("MAT support is 0" in the OpenCore log):
+# EnableWriteUnprotector on, RebuildAppleMemoryMap and SyncRuntimePermissions off.
 on = {"AvoidRuntimeDefrag", "EnableSafeModeSlide", "ProvideCustomSlide",
-      "RebuildAppleMemoryMap", "SetupVirtualMap", "SyncRuntimePermissions"}
+      "EnableWriteUnprotector", "SetupVirtualMap"}
 for key, value in booter["Quirks"].items():
     if isinstance(value, bool):
         booter["Quirks"][key] = key in on
