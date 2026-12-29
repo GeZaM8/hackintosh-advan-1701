@@ -120,7 +120,8 @@ booter.update(MmioWhitelist=[
     {"Address": a, "Comment": c, "Enabled": True} for a, c in (
         (0xFF000000, "AMD laptop firmware MMIO"),
         (0xFED80000, "AMD FCH ACPI/PMIO/SMI MMIO"),
-        (0xC0200000, "Firmware runtime MMIO"))], Patch=[])
+        (0xC0200000, "Firmware runtime MMIO"),
+        (0xE0000000, "PCIe ECAM (seen in this laptop's MMIO list)"))], Patch=[])
 # This firmware has no Memory Attribute Table ("MAT support is 0" in the OpenCore log):
 # EnableWriteUnprotector on, RebuildAppleMemoryMap and SyncRuntimePermissions off.
 on = {"AvoidRuntimeDefrag", "EnableSafeModeSlide", "ProvideCustomSlide",
