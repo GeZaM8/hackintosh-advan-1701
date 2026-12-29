@@ -114,11 +114,17 @@ cfg["ACPI"].update(
 )
 
 booter = cfg["Booter"]
-booter.update(MmioWhitelist=[], Patch=[])
+# Firmware MMIO regions kept mapped, taken from a Rembrandt laptop config
+# (CarlShen114514/Thinkbook-14p-2023-hackintosh); not verified on this ADVAN.
+booter.update(MmioWhitelist=[
+    {"Address": a, "Comment": c, "Enabled": True} for a, c in (
+        (0xFF000000, "AMD laptop firmware MMIO"),
+        (0xFED80000, "AMD FCH ACPI/PMIO/SMI MMIO"),
+        (0xC0200000, "Firmware runtime MMIO"))], Patch=[])
 # This firmware has no Memory Attribute Table ("MAT support is 0" in the OpenCore log):
 # EnableWriteUnprotector on, RebuildAppleMemoryMap and SyncRuntimePermissions off.
 on = {"AvoidRuntimeDefrag", "EnableSafeModeSlide", "ProvideCustomSlide",
-      "EnableWriteUnprotector", "SetupVirtualMap"}
+      "EnableWriteUnprotector", "SetupVirtualMap", "DevirtualiseMmio"}
 for key, value in booter["Quirks"].items():
     if isinstance(value, bool):
         booter["Quirks"][key] = key in on
