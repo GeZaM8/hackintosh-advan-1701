@@ -37,6 +37,7 @@ shutil.copy(DL / "HfsPlus.efi", OC / "Drivers")
 vsmc = "VirtualSMC-1.3.8-RELEASE/Kexts"
 i2c = "VoodooI2C-2.9.1-RELEASE"
 usb = "USBToolBox-1.2.0-RELEASE"
+# VoodooI2C froze the boot at "AMDI0010 Starting" in interrupt mode; -vi2c-force-polling is set below.
 kexts = [
     "Lilu-1.7.2-RELEASE/Lilu.kext",
     f"{vsmc}/VirtualSMC.kext",
@@ -185,7 +186,7 @@ misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Dis
 
 guid = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
 nvram = cfg["NVRAM"]["Add"][guid]
-nvram["boot-args"] = "-v keepsyms=1 debug=0x100 npci=0x3000 -lilubetaall revblock=cpum"
+nvram["boot-args"] = "-v keepsyms=1 debug=0x100 npci=0x3000 -lilubetaall revblock=cpum -vi2c-force-polling"
 nvram["prev-lang:kbd"] = "en-US:0"
 cfg["NVRAM"]["Delete"].setdefault(guid, [])
 if "boot-args" not in cfg["NVRAM"]["Delete"][guid]:
