@@ -38,6 +38,7 @@ vsmc = "VirtualSMC-1.3.8-RELEASE/Kexts"
 i2c = "VoodooI2C-2.9.1-RELEASE"
 usb = "USBToolBox-1.2.0-RELEASE"
 # VoodooI2C froze the boot at "AMDI0010 Starting" in interrupt mode; -vi2c-force-polling is set below.
+# AMDRyzenCPUPowerManagement and SMCAMDProcessor (monitoring only) are out while chasing a freeze.
 kexts = [
     "Lilu-1.7.2-RELEASE/Lilu.kext",
     f"{vsmc}/VirtualSMC.kext",
@@ -46,8 +47,6 @@ kexts = [
     "AmdTscSync-2.0.0-RELEASE/AmdTscSync.kext",
     "RestrictEvents-1.1.6-RELEASE/RestrictEvents.kext",
     "mce/AppleMCEReporterDisabler.kext",
-    "AMDRyzenCPUPowerManagement.kext/AMDRyzenCPUPowerManagement.kext",
-    "SMCAMDProcessor.kext/SMCAMDProcessor.kext",
     f"{usb}/USBToolBox.kext",
     f"{usb}/UTBDefault.kext",
     "VoodooPS2Controller-2.3.7-RELEASE/VoodooPS2Controller.kext",
