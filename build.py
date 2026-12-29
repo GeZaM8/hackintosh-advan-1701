@@ -107,6 +107,7 @@ cfg["ACPI"].update(
     Add=[{"Comment": n, "Enabled": True, "Path": n} for n in tables],
     Delete=[],
     Patch=[
+        acpi_patch("HPET _STA to XSTA (needs SSDT-HPET)", "\\HPET", "5F535441", "58535441"),
         acpi_patch("HPET _CRS to XCRS (needs SSDT-HPET)", "\\HPET", "5F435253", "58435253"),
         acpi_patch("TMR remove IRQ 0", "\\_SB.PCI0.SBRG.TMR", "220100", "220000"),
         acpi_patch("RTC0 remove IRQ 8", "\\_SB.PCI0.SBRG.RTC0", "220001", "220000"),
