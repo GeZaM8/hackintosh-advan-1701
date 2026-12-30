@@ -53,6 +53,8 @@ kexts = [
     "VoodooPS2Controller-2.3.7-RELEASE/VoodooPS2Controller.kext",
     f"{i2c}/VoodooI2C.kext",
     f"{i2c}/VoodooI2CHID.kext",
+    # MT7922 Wi-Fi: github.com/Arxusion/AirportMtkWlan v2.4.8, Sequoia Wi-Fi-only build.
+    "../mtk/AirportMtkWlan.kext",
 ]
 
 # Plugins to load, in dependency order. Anything not listed is left out of config.plist.
@@ -86,6 +88,11 @@ for rel in kexts:
     # VoodooPS2Keyboard depends on its parent; VoodooI2C depends on its plugins.
     parent = kext_entry(dest)
     entries += [parent] + subs if dest.name == "VoodooPS2Controller.kext" else subs + [parent]
+
+# The Sequoia build of the Wi-Fi driver must not load on any other macOS.
+for entry in entries:
+    if entry["BundlePath"] == "AirportMtkWlan.kext":
+        entry.update(MinKernel="24.2.0", MaxKernel="24.99.99")
 
 cfg = plistlib.loads((OC_REL / "Docs/Sample.plist").read_bytes())
 for key in [k for k in cfg if k.startswith("#")]:
