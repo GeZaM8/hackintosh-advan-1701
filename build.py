@@ -25,8 +25,8 @@ shutil.rmtree(EFI, ignore_errors=True)
 for d in ("BOOT", "OC/ACPI", "OC/Drivers", "OC/Kexts", "OC/Tools", "OC/Resources"):
     (EFI / d).mkdir(parents=True)
 
-# DEBUG build of OpenCore for troubleshooting; set to False for the RELEASE build.
-DEBUG_BUILD = True
+# RELEASE build of OpenCore; set to True for the DEBUG build when troubleshooting.
+DEBUG_BUILD = False
 src = DL / "oc-debug/X64/EFI" if DEBUG_BUILD else OC_REL / "X64/EFI"
 shutil.copy(src / "BOOT/BOOTx64.efi", EFI / "BOOT")
 shutil.copy(src / "OC/OpenCore.efi", OC)
