@@ -342,9 +342,6 @@ if GPU_KEXT:
 nvram["boot-args"] += " bt_pcie_srs=1 bt-transport-override=0"
 # SimpleHDA: use the generic backend, which needs no layout-id.
 nvram["boot-args"] += " -shdavd"
-# Wi-Fi: no protected management frames. With them, the driver can drop out of WPA2/WPA3 networks right
-# after the handshake (AirportMtkWlan issue #62). WPA3-only networks need them and will not work.
-nvram["boot-args"] += " amtk_pmf=0"
 nvram["bluetoothInternalControllerInfo"] = bytes(14)
 nvram["bluetoothExternalDongleFailed"] = bytes(1)
 nvram["prev-lang:kbd"] = "en-US:0"
