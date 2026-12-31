@@ -15,7 +15,7 @@ As of 31 December 2026:
 | Keyboard, touchpad | Work (touchpad in polling mode) |
 | MT7922 Wi-Fi | Works on Sequoia and Tahoe |
 | Tahoe 26.7 on the SSD | Installed |
-| GPU acceleration | The panel lights up, but the 3D engine hangs when WindowServer starts drawing (black screen). The L2 TLB bypass of shader array 0 is in place, not tested |
+| GPU acceleration | Works on Tahoe with 512 MB of VRAM. Needs the L2 TLB to bypass shader array 0 (see `build_gpu_kext`) |
 | Audio, Bluetooth, sleep | Not started |
 | USB port map | Not done, still `UTBDefault` |
 
@@ -173,12 +173,8 @@ after the experiments were done.
 
 ## Next steps
 
-1. Finish installing Sequoia. At every restart, boot from the flash drive and choose
-   `macOS Installer`.
-2. In Sequoia, download the right installer:
-   `softwareupdate --fetch-full-installer --full-installer-version 26.7`
-3. Install 26.7 (the Tahoe Wi-Fi kext is already in the EFI). `sw_vers -buildVersion`
-   must print `25G229`. Turn off automatic updates.
-4. Build the 660m-Metal kext yourself. The ready-made kext only accepts the Lenovo subsystem
-   `17aa:3b1e`, while this laptop is `1e50:8018`.
-5. Move `EFI` to the SSD, map the USB ports, then work on audio and Bluetooth.
+1. Turn off macOS automatic updates and sleep. The GPU kext only works with build `25G229`.
+2. Move `EFI` to the SSD so it boots without the flash drive.
+3. Map the USB ports.
+4. Work on audio, Bluetooth and the brightness slider (`RmbPanel660M.kext`).
+5. Remove `-v` and the other debug boot-args once everything is stable.

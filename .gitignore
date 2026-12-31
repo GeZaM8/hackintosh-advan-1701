@@ -1,6 +1,7 @@
 # generated or downloaded
 /EFI/
 /EFI-nogpu/
+/EFI-gpu-ok/
 /downloads/
 /com.apple.recovery.boot/
 *.aml
