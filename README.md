@@ -15,7 +15,7 @@ As of 31 December 2026:
 | Keyboard, touchpad | Work (touchpad in polling mode) |
 | MT7922 Wi-Fi | Works on Sequoia and Tahoe |
 | Tahoe 26.7 on the SSD | Installed |
-| GPU acceleration | Kext prepared (512 MB of VRAM), not tested |
+| GPU acceleration | The panel lights up, but the 3D engine hangs when WindowServer starts drawing (black screen). The L2 TLB bypass of shader array 0 is in place, not tested |
 | Audio, Bluetooth, sleep | Not started |
 | USB port map | Not done, still `UTBDefault` |
 
