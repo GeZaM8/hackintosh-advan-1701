@@ -4,6 +4,7 @@
 Deletes and recreates EFI-build/EFI. New SMBIOS serials are generated only once
 and kept in smbios.json.
 """
+import hashlib
 import json
 import os
 import plistlib
@@ -103,6 +104,42 @@ for entry in entries:
     if entry["BundlePath"] in kernel_range:
         entry["MinKernel"], entry["MaxKernel"] = kernel_range[entry["BundlePath"]]
 
+# Radeon 660M acceleration (Tahoe 25G229 only). Set to False to go back to unaccelerated graphics.
+GPU_KEXT = True
+
+
+def build_gpu_kext(dest):
+    """Copy 660m-Metal's ready-made kext and change its Lenovo constants to this laptop's.
+
+    Same edit as step 7 of its README, made in the compiled 1.1.0 kext. The VBIOS values come from
+    tools/port_vbios.py with this laptop's VFCT, --vram-mb 512 --bus-width 128. Redo them after a
+    BIOS update or a change of the UMA size.
+    """
+    shutil.copytree(ROOT.parent / "660m-Metal/dist/Rembrandt660M.kext", dest)
+    exe = dest / "Contents/MacOS/Rembrandt660M"
+    code = exe.read_bytes()
+    if hashlib.sha256(code).hexdigest() != "2bb77d906789b7e940140f2a7eba8acf95f572a7f169e71b79cf3fc0150a5dcb":
+        raise SystemExit("Rembrandt660M is not the 1.1.0 build these edits were made for")
+    movabs_vram = b"\x48\xbf"  # movabs rdi, channel mask << 32 | VRAM in MB
+    for old, new, count in (
+        (b"\x81\x38" + (0x17AA).to_bytes(4, "little"), b"\x81\x38" + (0x1E50).to_bytes(4, "little"), 2),
+        (b"\x81\x38" + (0x3B1E).to_bytes(4, "little"), b"\x81\x38" + (0x8018).to_bytes(4, "little"), 2),
+        ((0x45263CE37D8098A3).to_bytes(8, "little"), (0xB4D115932CC12E27).to_bytes(8, "little"), 1),
+        ((0x87FB54269C20B5E1).to_bytes(8, "little"), (0x0DB6A41C213699E5).to_bytes(8, "little"), 2),
+        (movabs_vram + (0xFF00000800).to_bytes(8, "little"), movabs_vram + (0xFF00000200).to_bytes(8, "little"), 1),
+    ):
+        if code.count(old) != count:
+            raise SystemExit(f"Rembrandt660M: expected {count} of {old.hex()}, found {code.count(old)}")
+        code = code.replace(old, new)
+    exe.write_bytes(code)
+
+
+if GPU_KEXT:
+    build_gpu_kext(OC / "Kexts/Rembrandt660M.kext")
+    gpu = kext_entry(OC / "Kexts/Rembrandt660M.kext")
+    gpu.update(MinKernel="25.6.0", MaxKernel="25.6.99")
+    entries.insert(1, gpu)  # directly after Lilu
+
 cfg = plistlib.loads((OC_REL / "Docs/Sample.plist").read_bytes())
 for key in [k for k in cfg if k.startswith("#")]:
     del cfg[key]
@@ -150,6 +187,19 @@ for key, value in booter["Quirks"].items():
 booter["Quirks"]["ProvideMaxSlide"] = 128
 
 cfg["DeviceProperties"] = {"Add": {}, "Delete": {}}
+if GPU_KEXT:
+    # From the 660m-Metal README, step 8.5. The path is the same on this laptop (04:00.0 below 00:08.1).
+    cfg["DeviceProperties"]["Add"]["PciRoot(0x0)/Pci(0x8,0x1)/Pci(0x0,0x0)"] = {
+        "device-id": bytes.fromhex("FF730000"),
+        "compatible": "pci1002,73ff",
+        "model": "AMD Radeon 660M",
+        "LoadAccelerator": True,
+        "LoadController": True,
+        "LoadHWServices": True,
+        "CFG_USE_AGDC": bytes(8),
+        "CFG_NO_BOOT_PWDN": bytes.fromhex("0100000000000000"),
+        "AAPL,iokit-ignore-ndrv": bytes.fromhex("01000000"),
+    }
 
 patches = plistlib.loads((DL / "patches.plist").read_bytes())["Kernel"]["Patch"]
 for p in patches:
@@ -219,6 +269,9 @@ misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Dis
 guid = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
 nvram = cfg["NVRAM"]["Add"][guid]
 nvram["boot-args"] = "-v keepsyms=1 debug=0x100 -lilubetaall revblock=cpum -vi2c-force-polling"
+if GPU_KEXT:
+    # rmbvtrim: free VRAM to keep, in MB. The default of 512 is all the VRAM this laptop has.
+    nvram["boot-args"] += " -rmbumd rmbvtrim=64"
 nvram["prev-lang:kbd"] = "en-US:0"
 cfg["NVRAM"]["Delete"].setdefault(guid, [])
 if "boot-args" not in cfg["NVRAM"]["Delete"][guid]:

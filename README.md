@@ -14,8 +14,8 @@ As of 31 December 2026:
 | Sequoia Recovery (kernel 24.4.0) | Works |
 | Keyboard, touchpad | Work (touchpad in polling mode) |
 | MT7922 Wi-Fi | Works in Recovery |
-| Sequoia installation to the SSD | First stage done, not finished |
-| GPU acceleration | Not installed |
+| Tahoe 26.7 on the SSD | Installed |
+| GPU acceleration | Kext prepared (512 MB of VRAM), not tested |
 | Audio, Bluetooth, sleep | Not started |
 | USB port map | Not done, still `UTBDefault` |
 
