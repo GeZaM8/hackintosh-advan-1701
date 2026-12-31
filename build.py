@@ -188,8 +188,24 @@ readme = [
     extra("fq_codel dequeue, 25G229 kernel only (rmb)",
           "4D89C14929C97274488B46200FB6", "4D89C14929C97252488B46200FB6", 1, "25.0.0", "25.99.99"),
 ]
-known = {(p["Find"], p["Mask"]) for p in patches}
-added = [p for p in readme if (p["Find"], p["Mask"]) not in known]
+# Where AMD_Vanilla has the same patch, keep it but take the README's kernel range. Without the
+# 25.3.99 limit, the thread_invoke patch overwrites unrelated functions in 25G229.
+known = {(p["Find"], p["Mask"]): p for p in patches}
+added = []
+for p in readme:
+    vanilla = known.get((p["Find"], p["Mask"]))
+    if vanilla:
+        vanilla.update(MinKernel=p["MinKernel"], MaxKernel=p["MaxKernel"])
+    else:
+        added.append(p)
+
+# CaseySJ's "Disable 10 bit tags" patch finds nothing in 25G229. Same goal for the new code:
+# always skip the block that enables them (jae -> jmp). The MT7922 cannot answer 10-bit tags.
+tag10 = extra("probeBusGated, disable 10 bit tags, 25G229",
+              "0FBAE311734A488B4178", "0FBAE311EB4A488B4178", 1, "25.6.0", "25.99.99")
+tag10.update(Identifier="com.apple.iokit.IOPCIFamily",
+             Base="__ZN11IOPCIBridge13probeBusGatedEP14probeBusParams")
+added.append(tag10)
 kernel = cfg["Kernel"]
 kernel.update(Add=entries, Block=[], Force=[], Patch=patches + added)
 for key, value in kernel["Quirks"].items():
