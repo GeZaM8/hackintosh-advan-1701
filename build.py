@@ -59,6 +59,9 @@ kexts = [
     # MT7922 Bluetooth (USB 0e8d:c616), same project and version. Do not combine with BlueToolFixup.
     "../mtk-bt/AirportMtkBt-v2.4.8/AirportMtkBtFw.kext",
     "../mtk-bt/AirportMtkBt-v2.4.8/AirportMtkBtPatcher.kext",
+    # Audio (Conexant SN6140). Tahoe has no AppleHDA and AppleALC has no layout for this codec, so
+    # SimpleHDA runs its generic VoodooHDA backend (-shdavd below). Do not combine with VoodooHDA.
+    "../simplehda/SimpleHDA-Tahoe-v1.0.3-RELEASE/SimpleHDA.kext",
 ]
 
 # Both Wi-Fi builds share one bundle name, so the Tahoe one is renamed in EFI/.
@@ -71,6 +74,7 @@ kernel_range = {
     "AirportMtkWlan-Tahoe.kext": ("25.0.0", "25.99.99"),
     "AirportMtkBtFw.kext": ("25.0.0", "25.99.99"),
     "AirportMtkBtPatcher.kext": ("25.0.0", "25.99.99"),
+    "SimpleHDA.kext": ("25.0.0", "25.99.99"),
 }
 
 # Plugins to load, in dependency order. Anything not listed is left out of config.plist.
@@ -336,6 +340,8 @@ if GPU_KEXT:
     nvram["boot-args"] += " -rmbumd rmbvtrim=64"
 # Bluetooth settings from the AirportMtkWlan README (Tahoe).
 nvram["boot-args"] += " bt_pcie_srs=1 bt-transport-override=0"
+# SimpleHDA: use the generic backend, which needs no layout-id.
+nvram["boot-args"] += " -shdavd"
 nvram["bluetoothInternalControllerInfo"] = bytes(14)
 nvram["bluetoothExternalDongleFailed"] = bytes(1)
 nvram["prev-lang:kbd"] = "en-US:0"
