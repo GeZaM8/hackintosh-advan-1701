@@ -13,7 +13,7 @@ As of 31 December 2026:
 |---|---|
 | Sequoia Recovery (kernel 24.4.0) | Works |
 | Keyboard, touchpad | Work (touchpad in polling mode) |
-| MT7922 Wi-Fi | Works in Recovery |
+| MT7922 Wi-Fi | Works on Sequoia and Tahoe |
 | Tahoe 26.7 on the SSD | Installed |
 | GPU acceleration | Kext prepared (512 MB of VRAM), not tested |
 | Audio, Bluetooth, sleep | Not started |
