@@ -51,6 +51,8 @@ kexts = [
     "SMCAMDProcessor.kext/SMCAMDProcessor.kext",
     f"{usb}/USBToolBox.kext",
     "VoodooPS2Controller-2.3.7-RELEASE/VoodooPS2Controller.kext",
+    # The EC reports the brightness keys as Notify (LCD, 0x86/0x87), not as PS/2 scancodes.
+    "BrightnessKeys-1.0.3-RELEASE/BrightnessKeys.kext",
     f"{i2c}/VoodooI2C.kext",
     f"{i2c}/VoodooI2CHID.kext",
     # MT7922 Wi-Fi: github.com/Arxusion/AirportMtkWlan v2.4.8, Wi-Fi-only builds.
