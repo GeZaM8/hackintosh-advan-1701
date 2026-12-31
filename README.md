@@ -186,4 +186,5 @@ after the experiments were done.
 ## Next steps
 
 1. Turn off macOS automatic updates and sleep. The GPU kext only works with build `25G229`.
-2. Remove `-v` and the other debug boot-args once everything is stable.
+2. Test sleep. The firmware has a real `_S3`, so `SSDT-S3` from `660m-Metal` is not needed.
+3. Remove `keepsyms=1 debug=0x100` once everything is stable. `-v` is already gone; add it back to debug a failed boot.

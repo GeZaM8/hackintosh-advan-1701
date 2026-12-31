@@ -334,7 +334,7 @@ misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Dis
 
 guid = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
 nvram = cfg["NVRAM"]["Add"][guid]
-nvram["boot-args"] = "-v keepsyms=1 debug=0x100 -lilubetaall revblock=cpum -vi2c-force-polling"
+nvram["boot-args"] = "keepsyms=1 debug=0x100 -lilubetaall revblock=cpum -vi2c-force-polling"
 if GPU_KEXT:
     # rmbvtrim: free VRAM to keep, in MB. The default of 512 is all the VRAM this laptop has.
     nvram["boot-args"] += " -rmbumd rmbvtrim=64"
