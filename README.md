@@ -16,7 +16,7 @@ As of 31 December 2026:
 | MT7922 Wi-Fi | Works on Sequoia and Tahoe |
 | Tahoe 26.7 on the SSD | Installed |
 | GPU acceleration | Works on Tahoe with 512 MB of VRAM. Needs the L2 TLB to bypass shader array 0 (see `build_gpu_kext`) |
-| MT7922 Bluetooth | Kext installed, not tested |
+| MT7922 Bluetooth | Works on Tahoe |
 | Audio, sleep | Not started |
 | USB port map | Not done, still `UTBDefault` |
 
