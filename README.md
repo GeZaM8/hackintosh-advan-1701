@@ -186,5 +186,7 @@ after the experiments were done.
 ## Next steps
 
 1. Turn off macOS automatic updates and sleep. The GPU kext only works with build `25G229`.
-2. Test sleep. The firmware has a real `_S3`, so `SSDT-S3` from `660m-Metal` is not needed.
+2. Test sleep. The firmware has a real `_S3`, so `SSDT-S3` from `660m-Metal` is not needed. Install `s3guard`
+   (`660m-Metal/tools/s3guard`) first; nothing in it depends on the Lenovo laptop. The shader array bypass is
+   applied in `applyGcGolden`, which also runs when the GPU engine is restarted.
 3. Remove `keepsyms=1 debug=0x100` once everything is stable. `-v` is already gone; add it back to debug a failed boot.
