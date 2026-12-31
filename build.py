@@ -192,12 +192,22 @@ if GPU_KEXT:
     gpu.update(MinKernel="25.6.0", MaxKernel="25.6.99")
     entries.insert(1, gpu)  # directly after Lilu
 
+    # Brightness slider: codeless kext with a panel table. Its key is F<_UID of PNLF>T<EDID product ID>.
+    # This laptop's panel (INX FHD) reports product ID 0000; the original key is for the Lenovo 82TL.
+    panel = OC / "Kexts/RmbPanel660M.kext"
+    shutil.copytree(ROOT.parent / "660m-Metal/dist/RmbPanel660M.kext", panel)
+    info = plistlib.loads((panel / "Contents/Info.plist").read_bytes())
+    tables = info["IOKitPersonalities"]["AppleIntelPanelA"]["ApplePanels"]
+    tables["F10T0000"] = tables.pop("F10T0aa8")
+    (panel / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+    entries.append(kext_entry(panel))
+
 cfg = plistlib.loads((OC_REL / "Docs/Sample.plist").read_bytes())
 for key in [k for k in cfg if k.startswith("#")]:
     del cfg[key]
 
 # ACPI is filled in once the SSDTs are built from this laptop's DSDT.
-tables = ["SSDT-EC-USBX.aml", "SSDT-PLUG-ALT.aml", "SSDT-HPET.aml"]
+tables = ["SSDT-EC-USBX.aml", "SSDT-PLUG-ALT.aml", "SSDT-HPET.aml", "SSDT-PNLF.aml"]
 for name in tables:
     shutil.copy(ROOT / "acpi" / name, OC / "ACPI")
 
