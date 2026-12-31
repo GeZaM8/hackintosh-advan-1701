@@ -13,7 +13,7 @@ As of 31 December 2026:
 |---|---|
 | Sequoia Recovery (kernel 24.4.0) | Works |
 | Keyboard, touchpad | Work (touchpad in polling mode) |
-| MT7922 Wi-Fi | Works on Sequoia and Tahoe |
+| MT7922 Wi-Fi | Works on Sequoia and Tahoe. On Tahoe a phone hotspot works, but the home Wi-Fi (WPA/WPA2, TKIP group cipher) connects without internet; cause not confirmed |
 | Tahoe 26.7 on the SSD | Installed |
 | GPU acceleration | Works on Tahoe with 512 MB of VRAM. Needs the L2 TLB to bypass shader array 0 (see `build_gpu_kext`) |
 | MT7922 Bluetooth | Works on Tahoe |
