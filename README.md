@@ -16,7 +16,8 @@ As of 31 December 2026:
 | MT7922 Wi-Fi | Works on Sequoia and Tahoe |
 | Tahoe 26.7 on the SSD | Installed |
 | GPU acceleration | Works on Tahoe with 512 MB of VRAM. Needs the L2 TLB to bypass shader array 0 (see `build_gpu_kext`) |
-| Audio, Bluetooth, sleep | Not started |
+| MT7922 Bluetooth | Kext installed, not tested |
+| Audio, sleep | Not started |
 | USB port map | Not done, still `UTBDefault` |
 
 ## Hardware
@@ -86,6 +87,10 @@ bsdtar -xf AirportMtkWlan-Sequoia-WiFi-v2.4.8.zip
 mkdir -p ../mtk-tahoe && cd ../mtk-tahoe
 curl -fsSLO "$gh/Arxusion/AirportMtkWlan/releases/download/v2.4.8/AirportMtkWlan-Tahoe-WiFi-v2.4.8.zip"
 bsdtar -xf AirportMtkWlan-Tahoe-WiFi-v2.4.8.zip
+
+mkdir -p ../mtk-bt && cd ../mtk-bt
+curl -fsSLO "$gh/Arxusion/AirportMtkWlan/releases/download/v2.4.8/AirportMtkBt-v2.4.8.zip"
+bsdtar -xf AirportMtkBt-v2.4.8.zip
 ```
 
 `patches.plist` and `HfsPlus.efi` come from a `master` branch, so their contents can

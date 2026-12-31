@@ -57,15 +57,21 @@ kexts = [
     # MT7922 Wi-Fi: github.com/Arxusion/AirportMtkWlan v2.4.8, Wi-Fi-only builds.
     "../mtk/AirportMtkWlan.kext",
     "../mtk-tahoe/AirportMtkWlan.kext",
+    # MT7922 Bluetooth (USB 0e8d:c616), same project and version. Do not combine with BlueToolFixup.
+    "../mtk-bt/AirportMtkBt-v2.4.8/AirportMtkBtFw.kext",
+    "../mtk-bt/AirportMtkBt-v2.4.8/AirportMtkBtPatcher.kext",
 ]
 
 # Both Wi-Fi builds share one bundle name, so the Tahoe one is renamed in EFI/.
 renames = {"../mtk-tahoe/AirportMtkWlan.kext": "AirportMtkWlan-Tahoe.kext"}
 
 # Each Wi-Fi build must only load on its own macOS: (MinKernel, MaxKernel).
+# Bluetooth is limited to Tahoe because its boot-args below are for Tahoe.
 kernel_range = {
     "AirportMtkWlan.kext": ("24.2.0", "24.99.99"),
     "AirportMtkWlan-Tahoe.kext": ("25.0.0", "25.99.99"),
+    "AirportMtkBtFw.kext": ("25.0.0", "25.99.99"),
+    "AirportMtkBtPatcher.kext": ("25.0.0", "25.99.99"),
 }
 
 # Plugins to load, in dependency order. Anything not listed is left out of config.plist.
@@ -279,10 +285,15 @@ nvram["boot-args"] = "-v keepsyms=1 debug=0x100 -lilubetaall revblock=cpum -vi2c
 if GPU_KEXT:
     # rmbvtrim: free VRAM to keep, in MB. The default of 512 is all the VRAM this laptop has.
     nvram["boot-args"] += " -rmbumd rmbvtrim=64"
+# Bluetooth settings from the AirportMtkWlan README (Tahoe).
+nvram["boot-args"] += " bt_pcie_srs=1 bt-transport-override=0"
+nvram["bluetoothInternalControllerInfo"] = bytes(14)
+nvram["bluetoothExternalDongleFailed"] = bytes(1)
 nvram["prev-lang:kbd"] = "en-US:0"
-cfg["NVRAM"]["Delete"].setdefault(guid, [])
-if "boot-args" not in cfg["NVRAM"]["Delete"][guid]:
-    cfg["NVRAM"]["Delete"][guid].append("boot-args")
+delete = cfg["NVRAM"]["Delete"].setdefault(guid, [])
+for key in ("boot-args", "bluetoothInternalControllerInfo", "bluetoothExternalDongleFailed"):
+    if key not in delete:
+        delete.append(key)
 
 saved = ROOT / "smbios.json"
 if saved.exists():
