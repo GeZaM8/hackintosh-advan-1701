@@ -50,7 +50,6 @@ kexts = [
     "AMDRyzenCPUPowerManagement.kext/AMDRyzenCPUPowerManagement.kext",
     "SMCAMDProcessor.kext/SMCAMDProcessor.kext",
     f"{usb}/USBToolBox.kext",
-    f"{usb}/UTBDefault.kext",
     "VoodooPS2Controller-2.3.7-RELEASE/VoodooPS2Controller.kext",
     f"{i2c}/VoodooI2C.kext",
     f"{i2c}/VoodooI2CHID.kext",
@@ -109,6 +108,46 @@ for rel in kexts:
 for entry in entries:
     if entry["BundlePath"] in kernel_range:
         entry["MinKernel"], entry["MaxKernel"] = kernel_range[entry["BundlePath"]]
+
+# USB port map, read from Linux (sysfs) and the _UPC/_ADR values in the DSDT. Port numbers count
+# USB 2 and USB 3 ports together, as in xHCI. Connector types: 0 = USB 2 Type-A, 3 = USB 3 Type-A,
+# 9 = Type-C with switch, 255 = internal. XHC0 ports 1, 2, 5 and 6 are not wired and are left out.
+usb_map = {
+    "XHC0": ("0x161d1022", {"HS03": (3, 0), "HS04": (4, 255)}),  # HS04: camera
+    "XHC1": ("0x161e1022", {"HS01": (1, 3), "HS02": (2, 3), "HS03": (3, 255),  # HS03: Bluetooth
+                            "SS01": (4, 3), "SS02": (5, 3)}),
+    "XHC2": ("0x161f1022", {"HS01": (1, 255)}),  # internal hub with the fingerprint reader
+    "XHC3": ("0x15d61022", {"HS01": (1, 9), "SS01": (2, 9)}),
+    "XHC4": ("0x15d71022", {"HS01": (1, 9), "SS01": (2, 9)}),
+}
+
+
+def build_usb_map(dest):
+    """Write the codeless UTBMap.kext that USBToolBox.kext reads, based on its UTBDefault.kext."""
+    info = plistlib.loads((X / usb / "UTBDefault.kext/Contents/Info.plist").read_bytes())
+    info["CFBundleIdentifier"] = "com.dhinakg.USBToolBox.map"
+    info["IOKitPersonalities"] = {
+        name: {
+            "CFBundleIdentifier": "com.dhinakg.USBToolBox.kext",
+            "IOClass": "USBToolBox",
+            "IOMatchCategory": "USBToolBox",
+            "IOPCIPrimaryMatch": pci_id,
+            "IOProviderClass": "IOPCIDevice",
+            "IOProviderMergeProperties": {
+                "port-count": max(n for n, _ in ports.values()).to_bytes(4, "little"),
+                "ports": {port: {"UsbConnector": kind, "port": n.to_bytes(4, "little")}
+                          for port, (n, kind) in ports.items()},
+            },
+        }
+        for name, (pci_id, ports) in usb_map.items()
+    }
+    (dest / "Contents").mkdir(parents=True)
+    (dest / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
+
+
+build_usb_map(OC / "Kexts/UTBMap.kext")
+toolbox = next(i for i, e in enumerate(entries) if e["BundlePath"] == "USBToolBox.kext")
+entries.insert(toolbox + 1, kext_entry(OC / "Kexts/UTBMap.kext"))
 
 # Radeon 660M acceleration (Tahoe 25G229 only). Set to False to go back to unaccelerated graphics.
 GPU_KEXT = True
