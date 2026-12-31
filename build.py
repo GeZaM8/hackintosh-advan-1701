@@ -67,6 +67,10 @@ kernel_range = {
     "AirportMtkWlan-Tahoe.kext": ("25.0.0", "25.99.99"),
 }
 
+# Copied to EFI/ but not loaded. The first Tahoe installer boots reset the CPU (triple fault,
+# no panic text) about 5 s into the kernel; the Tahoe Wi-Fi driver is the first suspect.
+disabled = {"AirportMtkWlan-Tahoe.kext"}
+
 # Plugins to load, in dependency order. Anything not listed is left out of config.plist.
 plugins = {
     "VoodooPS2Controller.kext": ["VoodooPS2Keyboard.kext"],
@@ -102,6 +106,7 @@ for rel in kexts:
 for entry in entries:
     if entry["BundlePath"] in kernel_range:
         entry["MinKernel"], entry["MaxKernel"] = kernel_range[entry["BundlePath"]]
+    entry["Enabled"] = entry["BundlePath"] not in disabled
 
 cfg = plistlib.loads((OC_REL / "Docs/Sample.plist").read_bytes())
 for key in [k for k in cfg if k.startswith("#")]:
