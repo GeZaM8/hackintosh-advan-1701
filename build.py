@@ -51,8 +51,6 @@ kexts = [
     "SMCAMDProcessor.kext/SMCAMDProcessor.kext",
     f"{usb}/USBToolBox.kext",
     "VoodooPS2Controller-2.3.7-RELEASE/VoodooPS2Controller.kext",
-    # The EC reports the brightness keys as Notify (LCD, 0x86/0x87), not as PS/2 scancodes.
-    "BrightnessKeys-1.0.3-RELEASE/BrightnessKeys.kext",
     f"{i2c}/VoodooI2C.kext",
     f"{i2c}/VoodooI2CHID.kext",
     # MT7922 Wi-Fi: github.com/Arxusion/AirportMtkWlan v2.4.8, Wi-Fi-only builds.
@@ -213,7 +211,8 @@ for key in [k for k in cfg if k.startswith("#")]:
     del cfg[key]
 
 # ACPI is filled in once the SSDTs are built from this laptop's DSDT.
-tables = ["SSDT-EC-USBX.aml", "SSDT-PLUG-ALT.aml", "SSDT-HPET.aml", "SSDT-PNLF.aml"]
+tables = ["SSDT-EC-USBX.aml", "SSDT-PLUG-ALT.aml", "SSDT-HPET.aml", "SSDT-PNLF.aml",
+          "SSDT-BRTKEY.aml"]
 for name in tables:
     shutil.copy(ROOT / "acpi" / name, OC / "ACPI")
 
@@ -233,6 +232,8 @@ cfg["ACPI"].update(
         acpi_patch("HPET _CRS to XCRS (needs SSDT-HPET)", "\\HPET", "5F435253", "58435253"),
         acpi_patch("TMR remove IRQ 0", "\\_SB.PCI0.SBRG.TMR", "220100", "220000"),
         acpi_patch("RTC0 remove IRQ 8", "\\_SB.PCI0.SBRG.RTC0", "220001", "220000"),
+        acpi_patch("EC0 _Q05 to XQ05 (needs SSDT-BRTKEY)", "\\_SB.PCI0.SBRG.EC0", "5F513035", "58513035"),
+        acpi_patch("EC0 _Q06 to XQ06 (needs SSDT-BRTKEY)", "\\_SB.PCI0.SBRG.EC0", "5F513036", "58513036"),
     ],
 )
 
