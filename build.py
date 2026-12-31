@@ -120,6 +120,12 @@ def build_gpu_kext(dest):
     code = exe.read_bytes()
     if hashlib.sha256(code).hexdigest() != "2bb77d906789b7e940140f2a7eba8acf95f572a7f169e71b79cf3fc0150a5dcb":
         raise SystemExit("Rembrandt660M is not the 1.1.0 build these edits were made for")
+    # applyGcGolden copies the CU mask to GC_USER_SHADER_ARRAY_CONFIG, which changes nothing here. Use those
+    # 30 bytes for what Linux (gfxhub_v2_1_utcl2_harvest) and Apple's own Rembrandt path do and the Navi 23
+    # path does not: tell the GPU's L2 TLB to skip the fused-off shader array. This chip has SA0 off
+    # (CC_GC_SA_UNIT_DISABLE fd01), so GCUTCL2_HARVEST_BYPASS_GROUPS = 3; with SA1 off it would be 0xc.
+    cu_mirror = bytes.fromhex("bf6f220000 e83184ffff 8d48ff 83f9fe 730c bf70220000 89c6 e89d84ffff")
+    utcl2_bypass = bytes.fromhex("bf58290000 be03000000 e8ac84ffff").ljust(len(cu_mirror), b"\x90")
     movabs_vram = b"\x48\xbf"  # movabs rdi, channel mask << 32 | VRAM in MB
     for old, new, count in (
         (b"\x81\x38" + (0x17AA).to_bytes(4, "little"), b"\x81\x38" + (0x1E50).to_bytes(4, "little"), 2),
@@ -127,6 +133,7 @@ def build_gpu_kext(dest):
         ((0x45263CE37D8098A3).to_bytes(8, "little"), (0xB4D115932CC12E27).to_bytes(8, "little"), 1),
         ((0x87FB54269C20B5E1).to_bytes(8, "little"), (0x0DB6A41C213699E5).to_bytes(8, "little"), 2),
         (movabs_vram + (0xFF00000800).to_bytes(8, "little"), movabs_vram + (0xFF00000200).to_bytes(8, "little"), 1),
+        (cu_mirror, utcl2_bypass, 1),
     ):
         if code.count(old) != count:
             raise SystemExit(f"Rembrandt660M: expected {count} of {old.hex()}, found {code.count(old)}")
