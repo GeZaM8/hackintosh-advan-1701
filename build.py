@@ -53,9 +53,19 @@ kexts = [
     "VoodooPS2Controller-2.3.7-RELEASE/VoodooPS2Controller.kext",
     f"{i2c}/VoodooI2C.kext",
     f"{i2c}/VoodooI2CHID.kext",
-    # MT7922 Wi-Fi: github.com/Arxusion/AirportMtkWlan v2.4.8, Sequoia Wi-Fi-only build.
+    # MT7922 Wi-Fi: github.com/Arxusion/AirportMtkWlan v2.4.8, Wi-Fi-only builds.
     "../mtk/AirportMtkWlan.kext",
+    "../mtk-tahoe/AirportMtkWlan.kext",
 ]
+
+# Both Wi-Fi builds share one bundle name, so the Tahoe one is renamed in EFI/.
+renames = {"../mtk-tahoe/AirportMtkWlan.kext": "AirportMtkWlan-Tahoe.kext"}
+
+# Each Wi-Fi build must only load on its own macOS: (MinKernel, MaxKernel).
+kernel_range = {
+    "AirportMtkWlan.kext": ("24.2.0", "24.99.99"),
+    "AirportMtkWlan-Tahoe.kext": ("25.0.0", "25.99.99"),
+}
 
 # Plugins to load, in dependency order. Anything not listed is left out of config.plist.
 plugins = {
@@ -82,17 +92,16 @@ def kext_entry(path):
 
 entries = []
 for rel in kexts:
-    dest = OC / "Kexts" / Path(rel).name
+    dest = OC / "Kexts" / renames.get(rel, Path(rel).name)
     shutil.copytree(X / rel, dest)
     subs = [kext_entry(dest / "Contents/PlugIns" / p) for p in plugins.get(dest.name, [])]
     # VoodooPS2Keyboard depends on its parent; VoodooI2C depends on its plugins.
     parent = kext_entry(dest)
     entries += [parent] + subs if dest.name == "VoodooPS2Controller.kext" else subs + [parent]
 
-# The Sequoia build of the Wi-Fi driver must not load on any other macOS.
 for entry in entries:
-    if entry["BundlePath"] == "AirportMtkWlan.kext":
-        entry.update(MinKernel="24.2.0", MaxKernel="24.99.99")
+    if entry["BundlePath"] in kernel_range:
+        entry["MinKernel"], entry["MaxKernel"] = kernel_range[entry["BundlePath"]]
 
 cfg = plistlib.loads((OC_REL / "Docs/Sample.plist").read_bytes())
 for key in [k for k in cfg if k.startswith("#")]:

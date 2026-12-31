@@ -82,6 +82,10 @@ curl -fsSL -o HfsPlus.efi "$raw/acidanthera/OcBinaryData/master/Drivers/HfsPlus.
 cd mtk
 curl -fsSLO "$gh/Arxusion/AirportMtkWlan/releases/download/v2.4.8/AirportMtkWlan-Sequoia-WiFi-v2.4.8.zip"
 bsdtar -xf AirportMtkWlan-Sequoia-WiFi-v2.4.8.zip
+
+mkdir -p ../mtk-tahoe && cd ../mtk-tahoe
+curl -fsSLO "$gh/Arxusion/AirportMtkWlan/releases/download/v2.4.8/AirportMtkWlan-Tahoe-WiFi-v2.4.8.zip"
+bsdtar -xf AirportMtkWlan-Tahoe-WiFi-v2.4.8.zip
 ```
 
 `patches.plist` and `HfsPlus.efi` come from a `master` branch, so their contents can
@@ -164,8 +168,8 @@ after the experiments were done.
 
 - The names `nvme0` and `nvme1` can swap between boots. Identify disks by model and
   size.
-- This Wi-Fi kext is for Sequoia only (limited to kernels 24.2–24.99). Tahoe needs a
-  different release.
+- Two Wi-Fi kexts are installed: `AirportMtkWlan.kext` for Sequoia (kernels 24.2–24.99) and
+  `AirportMtkWlan-Tahoe.kext` for Tahoe (kernel 25.x). Do not mix them up.
 
 ## Next steps
 
@@ -173,7 +177,7 @@ after the experiments were done.
    `macOS Installer`.
 2. In Sequoia, download the right installer:
    `softwareupdate --fetch-full-installer --full-installer-version 26.7`
-3. Switch the Wi-Fi kext to the Tahoe release, then install 26.7. `sw_vers -buildVersion`
+3. Install 26.7 (the Tahoe Wi-Fi kext is already in the EFI). `sw_vers -buildVersion`
    must print `25G229`. Turn off automatic updates.
 4. Build the 660m-Metal kext yourself. The ready-made kext only accepts the Lenovo subsystem
    `17aa:3b1e`, while this laptop is `1e50:8018`.
