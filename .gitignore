@@ -2,6 +2,7 @@
 /EFI/
 /EFI-nogpu/
 /EFI-gpu-ok/
+/EFI-bt-ok/
 /downloads/
 /com.apple.recovery.boot/
 *.aml
