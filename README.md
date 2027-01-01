@@ -5,6 +5,8 @@ The goal is macOS Tahoe 26.7 (build 25G229) with Metal acceleration through
 [660m-Metal](https://github.com/rthh21/660m-Metal). Sequoia is a stepping stone,
 used to download the installer for that version.
 
+![macOS Tahoe 26.7 running on the ADVAN laptop with the Radeon 660M](docs/desktop.jpg)
+
 ## Status
 
 As of 31 December 2026:
