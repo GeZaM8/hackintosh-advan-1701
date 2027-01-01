@@ -136,10 +136,11 @@ change at any time.
 
 ### 3. Compile the SSDTs
 
-Repeat this whenever a `.dsl` file changes.
+Repeat this whenever a `.dsl` file changes. The files are compiled one at a time, because a single
+`iasl SSDT-*.dsl` fails with error 6164.
 
 ```sh
-cd acpi && iasl SSDT-*.dsl
+cd acpi && ls SSDT-*.dsl | xargs -n1 iasl
 ```
 
 The 12 "Legacy Processor() keyword" warnings from `SSDT-PLUG-ALT` are expected.
