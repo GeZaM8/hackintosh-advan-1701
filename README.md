@@ -52,10 +52,41 @@ Not committed:
 
 ## Building the EFI
 
-Requires `python`, `curl`, `bsdtar` and `iasl` (package `acpica`).
-`OpenCore-1.0.8-RELEASE/` must sit next to this repo's folder.
+Requires `git`, `python`, `curl`, `bsdtar` and `iasl` (package `acpica`).
 
-### 1. Download the ingredients (once)
+### 1. Set up OpenCore and 660m-Metal (once)
+
+`build.py` looks for both next to this repo's folder, under exactly these names:
+
+```
+macos/                          any name
+├── hackintosh-advan-workplus/  this repo, any name
+├── OpenCore-1.0.8-RELEASE/
+└── 660m-Metal/
+```
+
+Run from this repo's folder:
+
+```sh
+curl -fsSL -o ../oc.zip https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.8/OpenCore-1.0.8-RELEASE.zip
+mkdir ../OpenCore-1.0.8-RELEASE
+bsdtar -xf ../oc.zip -C ../OpenCore-1.0.8-RELEASE
+git clone --branch v1.1.0 https://github.com/rthh21/660m-Metal.git ../660m-Metal
+```
+
+`build.py` uses two ready-made kexts from `660m-Metal`, so nothing there has to be compiled:
+
+- `dist/Rembrandt660M.kext`: GPU acceleration. It must be version 1.1.0, because `build.py` edits specific bytes
+  in it and stops if the checksum differs.
+- `dist/RmbPanel660M.kext`: the panel table for the brightness slider.
+
+**The values in `build_gpu_kext` are for this laptop only**: subsystem `1e50:8018`, the VBIOS from BIOS 6.03,
+512 MB of VRAM, a 128-bit RAM width, and shader array 0 fused off. Do not use them as they are on a different
+laptop, BIOS version or UMA size. Follow steps 3, 4 and 7 of the
+[660m-Metal README](https://github.com/rthh21/660m-Metal#install-guide-step-by-step) to get your own values. To
+build an EFI without GPU acceleration and the brightness slider, set `GPU_KEXT = False` in `build.py`.
+
+### 2. Download everything else (once)
 
 Save this as a script and run it with `bash` from the repo folder. The syntax does
 not work directly in fish.
@@ -103,7 +134,7 @@ bsdtar -xf SimpleHDA-Tahoe-v1.0.3-RELEASE.zip
 `patches.plist` and `HfsPlus.efi` come from a `master` branch, so their contents can
 change at any time.
 
-### 2. Compile the SSDTs
+### 3. Compile the SSDTs
 
 Repeat this whenever a `.dsl` file changes.
 
@@ -113,7 +144,7 @@ cd acpi && iasl SSDT-*.dsl
 
 The 12 "Legacy Processor() keyword" warnings from `SSDT-PLUG-ALT` are expected.
 
-### 3. Build and validate
+### 4. Build and validate
 
 ```sh
 python3 -I build.py
